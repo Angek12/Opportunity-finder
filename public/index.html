@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Opportunity Finder</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --text: #000000;
+        --muted: #222222;
+        --border: #d9d9d9;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Arial, Helvetica, sans-serif;
+        line-height: 1.5;
+      }
+
+      body {
+        min-height: 100vh;
+      }
+
+      .page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 48px 24px 80px;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        font-size: 18px;
+        letter-spacing: 0.02em;
+      }
+
+      .nav {
+        display: flex;
+        gap: 24px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .hero {
+        padding-top: 72px;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 40px;
+        align-items: center;
+      }
+
+      h1 {
+        margin: 0 0 18px;
+        font-size: clamp(2.3rem, 5vw, 4.2rem);
+        font-weight: 400;
+        letter-spacing: -0.04em;
+        line-height: 0.95;
+      }
+
+      p {
+        margin: 0;
+        font-size: 16px;
+        color: var(--muted);
+      }
+
+      .actions {
+        margin-top: 28px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .button {
+        appearance: none;
+        border: 1px solid var(--text);
+        background: #fff;
+        color: var(--text);
+        padding: 12px 18px;
+        font-size: 14px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+      }
+
+      .panel {
+        border: 1px solid var(--border);
+        padding: 22px;
+        background: #fff;
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 18px;
+      }
+
+      .stat {
+        border: 1px solid var(--border);
+        padding: 16px;
+      }
+
+      .stat strong {
+        display: block;
+        font-size: 28px;
+        font-weight: 400;
+        margin-bottom: 6px;
+      }
+
+      .section {
+        margin-top: 72px;
+      }
+
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 14px;
+      }
+
+      .section-header h2 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 400;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        border: 1px solid var(--border);
+        padding: 20px;
+        background: #fff;
+      }
+
+      .card h3 {
+        margin: 0 0 10px;
+        font-size: 18px;
+        font-weight: 400;
+      }
+
+      .card p {
+        font-size: 14px;
+      }
+
+      @media (max-width: 760px) {
+        .hero,
+        .cards,
+        .stat-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .topbar,
+        .section-header {
+          display: block;
+        }
+
+        .nav {
+          margin-top: 12px;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand">Student Opportunity Finder</div>
+        <nav class="nav" aria-label="Main navigation">
+          <span>Home</span>
+          <span>Opportunities</span>
+          <span>Recommendations</span>
+          <span>Profile</span>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <h1>Find the right path for your next opportunity.</h1>
+            <p>
+              Discover scholarships, internships, programs, and student opportunities that match your goals and qualifications.
+            </p>
+            <div class="actions">
+              <a href="#" class="button">Explore</a>
+              <a href="#" class="button">Sign in</a>
+            </div>
+          </div>
+
+          <div class="panel">
+            <p>Opportunity overview</p>
+            <div class="stat-grid">
+              <div class="stat">
+                <strong>120+</strong>
+                <span>programs</span>
+              </div>
+              <div class="stat">
+                <strong>32</strong>
+                <span>countries</span>
+              </div>
+              <div class="stat">
+                <strong>86%</strong>
+                <span>match rate</span>
+              </div>
+              <div class="stat">
+                <strong>4.9/5</strong>
+                <span>student rating</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h2>Featured opportunities</h2>
+            <p>Updated weekly</p>
+          </div>
+
+          <div class="cards">
+            <article class="card">
+              <h3>Research Fellowship</h3>
+              <p>For students pursuing STEM and innovation projects with strong academic performance.</p>
+            </article>
+            <article class="card">
+              <h3>Global Summer Program</h3>
+              <p>Short-term international learning experiences designed for ambitious undergraduate students.</p>
+            </article>
+            <article class="card">
+              <h3>Leadership Grant</h3>
+              <p>Funding support for student leaders driving community impact and social change.</p>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

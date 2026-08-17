@@ -1,0 +1,465 @@
+// ============================================================================
+// Student Opportunity Finder — Prisma Schema
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+// Enums
+// ----------------------------------------------------------------------------
+
+enum Role {
+  STUDENT
+  EDITOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum EducationLevel {
+  HIGH_SCHOOL
+  UNDERGRADUATE
+  GRADUATE
+  MASTERS
+  PHD
+  POSTDOC
+  PROFESSIONAL
+  ANY
+}
+
+enum OpportunityCategory {
+  SCHOLARSHIP
+  FELLOWSHIP
+  INTERNSHIP
+  COMPETITION
+  BOOTCAMP
+  CONFERENCE
+  EXCHANGE_PROGRAM
+  GRANT
+  VOLUNTEERING
+  RESEARCH_PROGRAM
+  LEADERSHIP_PROGRAM
+}
+
+enum OpportunityMode {
+  ONLINE
+  IN_PERSON
+  HYBRID
+}
+
+enum OpportunityStatus {
+  OPEN
+  CLOSING_SOON
+  URGENT
+  CLOSED
+}
+
+enum PublicationStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  ARCHIVED
+  REJECTED
+}
+
+enum ApplicationStatus {
+  INTERESTED
+  PREPARING
+  APPLIED
+  INTERVIEW
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum NotificationType {
+  NEW_MATCH
+  DEADLINE_REMINDER
+  APPLICATION_REMINDER
+  APPLICATION_STATUS_CHANGE
+  SYSTEM
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  PUBLISH
+  UNPUBLISH
+  FEATURE
+  UNFEATURE
+  MODERATE
+  LOGIN
+  ROLE_CHANGE
+  OTHER
+}
+
+// ----------------------------------------------------------------------------
+// Users & Auth
+// ----------------------------------------------------------------------------
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String
+  firstName           String
+  lastName             String
+  role                Role      @default(STUDENT)
+  isEmailVerified     Boolean   @default(false)
+  isActive            Boolean   @default(true)
+  lastLoginAt         DateTime?
+
+  refreshTokens       RefreshToken[]
+  profile             StudentProfile?
+  savedOpportunities  SavedOpportunity[]
+  applications        Application[]
+  notifications       Notification[]
+  notificationPref    NotificationPreference?
+  createdOpportunities Opportunity[]      @relation("OpportunityCreatedBy")
+  updatedOpportunities Opportunity[]      @relation("OpportunityUpdatedBy")
+  auditLogs           AuditLog[]
+  savedSearches       SavedSearch[]
+  opportunityViews    OpportunityView[]
+  searchQueries       SearchQuery[]
+  linkClicks          ApplicationClickEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@index([email])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  replacedBy String?
+  userAgent String?
+  ipAddress String?
+
+  @@index([userId])
+}
+
+model StudentProfile {
+  id                     String   @id @default(uuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  country                String?
+  nationality             String?
+  dateOfBirth            DateTime?
+  educationLevel         EducationLevel?
+  institution            String?
+  graduationYear         Int?
+  fieldOfStudy           String?
+
+  skills                 String[] @default([])
+  interests              String[] @default([])
+  preferredCountries     String[] @default([])
+  preferredCategories    OpportunityCategory[] @default([])
+  fundingPreference      String?  // e.g. FULLY_FUNDED, PARTIAL, ANY
+  studyWorkPreference    String?  // e.g. REMOTE, ONSITE, ANY
+
+  bio                    String?
+  avatarUrl              String?
+  phone                  String?
+  profileCompleteness    Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ----------------------------------------------------------------------------
+// Organizations & Categories
+// ----------------------------------------------------------------------------
+
+model Organization {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  website     String?
+  logoUrl     String?
+  country     String?
+  verified    Boolean  @default(false)
+
+  opportunities Opportunity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Tag {
+  id            String        @id @default(uuid())
+  name          String        @unique
+  opportunities OpportunityTag[]
+}
+
+model OpportunityTag {
+  opportunityId String
+  tagId         String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  tag           Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([opportunityId, tagId])
+}
+
+// ----------------------------------------------------------------------------
+// Opportunities
+// ----------------------------------------------------------------------------
+
+model Opportunity {
+  id                  String              @id @default(uuid())
+  title               String
+  slug                String              @unique
+  organizationId      String?
+  organization        Organization?       @relation(fields: [organizationId], references: [id])
+
+  description         String
+  summary             String?
+  category            OpportunityCategory
+  mode                OpportunityMode     @default(ONLINE)
+  location             String?
+  eligibleCountries    String[]            @default([]) // empty = open to all
+  educationLevels      EducationLevel[]    @default([])
+  fieldsOfStudy        String[]            @default([])
+  requiredSkills       String[]            @default([])
+  minAge               Int?
+  maxAge               Int?
+
+  isFunded            Boolean             @default(false)
+  fundingDetails       String?
+  applicationFee       Float?              @default(0)
+  currency             String?             @default("USD")
+
+  deadline             DateTime
+  startDate            DateTime?
+  endDate               DateTime?
+  durationText          String?
+
+  eligibilityRequirements String?
+  benefits               String[]          @default([])
+  requiredDocuments       String[]          @default([])
+  applicationUrl           String
+
+  status                OpportunityStatus  @default(OPEN)
+  publicationStatus     PublicationStatus  @default(DRAFT)
+  isFeatured            Boolean            @default(false)
+  rejectionReason       String?
+
+  viewsCount            Int                @default(0)
+  savesCount            Int                @default(0)
+  clicksCount            Int               @default(0)
+  applicationsCount      Int               @default(0)
+
+  createdById           String?
+  createdBy             User?              @relation("OpportunityCreatedBy", fields: [createdById], references: [id])
+  updatedById           String?
+  updatedBy             User?              @relation("OpportunityUpdatedBy", fields: [updatedById], references: [id])
+
+  tags                  OpportunityTag[]
+  savedBy               SavedOpportunity[]
+  applications          Application[]
+  documentChecklists    OpportunityDocumentItem[]
+  views                 OpportunityView[]
+  clickEvents           ApplicationClickEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([status])
+  @@index([publicationStatus])
+  @@index([deadline])
+  @@index([isFeatured])
+  @@index([title])
+}
+
+model OpportunityDocumentItem {
+  id            String      @id @default(uuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  isRequired    Boolean     @default(true)
+
+  checklistEntries StudentDocumentChecklist[]
+
+  createdAt DateTime @default(now())
+}
+
+model StudentDocumentChecklist {
+  id             String                   @id @default(uuid())
+  userId         String
+  documentItemId String
+  documentItem   OpportunityDocumentItem  @relation(fields: [documentItemId], references: [id], onDelete: Cascade)
+  isCompleted    Boolean                  @default(false)
+  notes          String?
+  updatedAt      DateTime                 @updatedAt
+  createdAt      DateTime                 @default(now())
+
+  @@unique([userId, documentItemId])
+}
+
+// ----------------------------------------------------------------------------
+// Saved Opportunities / Applications
+// ----------------------------------------------------------------------------
+
+model SavedOpportunity {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  notes         String?
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, opportunityId])
+  @@index([userId])
+}
+
+model Application {
+  id            String            @id @default(uuid())
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity   Opportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  status        ApplicationStatus @default(INTERESTED)
+  notes         String?
+  statusHistory ApplicationStatusHistory[]
+
+  reminderAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, opportunityId])
+  @@index([userId])
+  @@index([status])
+}
+
+model ApplicationStatusHistory {
+  id            String            @id @default(uuid())
+  applicationId String
+  application   Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  changedAt     DateTime          @default(now())
+}
+
+// ----------------------------------------------------------------------------
+// Notifications
+// ----------------------------------------------------------------------------
+
+model Notification {
+  id        String              @id @default(uuid())
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean             @default(false)
+  channel   NotificationChannel @default(IN_APP)
+  createdAt DateTime            @default(now())
+
+  @@index([userId, isRead])
+}
+
+model NotificationPreference {
+  id                        String  @id @default(uuid())
+  userId                    String  @unique
+  user                      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  newMatchEmail             Boolean @default(true)
+  newMatchInApp             Boolean @default(true)
+  deadlineReminderEmail     Boolean @default(true)
+  deadlineReminderInApp     Boolean @default(true)
+  applicationReminderEmail  Boolean @default(true)
+  applicationReminderInApp  Boolean @default(true)
+  statusChangeEmail         Boolean @default(true)
+  statusChangeInApp         Boolean @default(true)
+  reminderDaysBefore        Int     @default(3)
+}
+
+// ----------------------------------------------------------------------------
+// Search / Analytics
+// ----------------------------------------------------------------------------
+
+model SavedSearch {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  filters   Json
+  createdAt DateTime @default(now())
+}
+
+model SearchQuery {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  query     String?
+  filters   Json?
+  resultsCount Int   @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model OpportunityView {
+  id            String      @id @default(uuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+
+  @@index([opportunityId])
+  @@index([createdAt])
+}
+
+model ApplicationClickEvent {
+  id            String      @id @default(uuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+
+  @@index([opportunityId])
+  @@index([createdAt])
+}
+
+// ----------------------------------------------------------------------------
+// Audit Log
+// ----------------------------------------------------------------------------
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  actorId    String?
+  actor      User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     AuditAction
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime    @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

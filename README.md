@@ -32,14 +32,11 @@ npx prisma migrate dev --name init
 ```bash
 npm run seed
 ```
-This creates:
-| Role | Email | Password |
-|---|---|---|
-| **Super Admin (you)** | `angeekevinee@gmail.com` | `ChangeMe!12345` |
-| Editor | `editor@opportunityfinder.dev` | `Editor!12345` |
-| Student | `student@opportunityfinder.dev` | `Student!12345` |
-
-⚠️ **Log in and change your super admin password immediately** — it's a placeholder. You can override it before seeding by editing `SUPER_ADMIN_PASSWORD` in `.env`.
+This creates a super admin from your `.env`, plus demo editor and student accounts. Set these two values before you run it, and never commit them:
+```
+SUPER_ADMIN_EMAIL=you@example.com
+SUPER_ADMIN_PASSWORD=replace_with_a_strong_password
+```
 
 ### 5. Start the server
 ```bash
@@ -55,7 +52,7 @@ The API is now running at:
 ```bash
 curl -X POST http://localhost:4000/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"angeekevinee@gmail.com","password":"ChangeMe!12345"}'
+  -d '{"email":"you@example.com","password":"your-password"}'
 ```
 Copy the `accessToken` from the response and use it as `Authorization: Bearer <token>` for admin endpoints like:
 - `GET /api/v1/admin/dashboard`
